@@ -3364,9 +3364,22 @@ class HealthPlugin(private var channel: MethodChannel? = null) :
                     }
                 }
             } catch (e: Exception) {
+                // Report the failure instead of answering with an empty list.
+                // An empty list can't be told apart from "no data in this
+                // range", which hid real read failures from the app: a heart
+                // rate read that threw looked exactly like a user with no
+                // wearable.
                 Log.e("FLUTTER_HEALTH", e.toString())
+                withContext(Dispatchers.Main) {
+                    result.error(
+                        "AGGREGATE_READ_FAILED",
+                        "${e.javaClass.simpleName}: ${e.message}",
+                        null
+                    )
+                }
+                return@launch
             }
-            Handler(context!!.mainLooper).run { result.success(healthConnectData) }
+            withContext(Dispatchers.Main) { result.success(healthConnectData) }
         }
     }
 
