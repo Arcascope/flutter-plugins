@@ -3267,6 +3267,21 @@ class HealthPlugin(private var channel: MethodChannel? = null) :
 
             } catch (e: Exception) {
                 Log.e("FLUTTER_HEALTH", e.toString())
+                // Report a failed steps read instead of answering with the
+                // pages read so far. Pages come oldest first, so one record
+                // the client library refuses to convert hid every newer step.
+                // Only steps: callers read the other types without expecting
+                // an error, and one would fail everything read alongside.
+                if (dataType == STEPS) {
+                    withContext(Dispatchers.Main) {
+                        result.error(
+                            "READ_FAILED",
+                            "${e.javaClass.simpleName}: ${e.message}",
+                            null
+                        )
+                    }
+                    return@launch
+                }
             }
             Handler(context!!.mainLooper).run { result.success(healthConnectData) }
         }
